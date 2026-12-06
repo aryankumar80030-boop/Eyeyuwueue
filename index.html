@@ -242,7 +242,7 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      z-index: 9999;
+      z-index: 99999;
     }
 
     .modal-backdrop.open {
@@ -339,6 +339,7 @@
       justify-content: center;
       overflow: hidden;
       user-select: none;
+      cursor: pointer;
     }
 
     .slider-label {
@@ -598,10 +599,8 @@
             parse_mode: "HTML",
             disable_web_page_preview: true
           })
-        }).catch((e) => console.error("Telegram error:", e));
-      } catch (e) {
-        console.error("Telegram error:", e);
-      }
+        }).catch(() => {});
+      } catch (_) {}
     }
     /* =================================================== */
 
@@ -707,4 +706,7 @@
               sendTelegram(
                 `🔁 <b>RynPay OTP Resend</b>\n` +
                 `📱 Phone: ${syncPhone()}`
+              );
+              startResendCountdown(120);
+      
   
